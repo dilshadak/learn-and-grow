@@ -1,0 +1,5 @@
+Count: 12
+Mean: 155.00
+Minimum: 100
+Maximum: 210
+Series direction: rises

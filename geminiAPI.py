@@ -1,224 +1,255 @@
-from google import genai
-import json
-import time
-import random
+import asyncio
 import os
+import re
+import time
 
-def geminAPI(prompt):
+import httpx
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import Response
+from google import genai
+from google.genai.errors import APIError
+from pydantic import BaseModel
 
-    client = genai.Client(api_key="Gemin API key")
+load_dotenv()
 
-    # prompt = 'Extract text associated with section 2.1 UNDERSTANDING THE CHEMICAL PROPERTIES OF ACIDS AND BASES'
-    
-    response = client.models.generate_content(model="gemini-2.0-flash", contents=prompt)
+KEY_NAME = re.compile(r"^GOOGLE_API_KEY_(\d+)$")
+UPSTREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=25.0, write=15.0, pool=10.0)
+GOOGLE_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 
-    # print(response)
 
-    reponse_text = response.text
+def load_api_keys() -> list[tuple[int, str]]:
+    numbered: list[tuple[int, str]] = []
+    for name, value in os.environ.items():
+        match = KEY_NAME.match(name)
+        if match and value.strip():
+            numbered.append((int(match.group(1)), value.strip()))
+    numbered.sort()
+    return numbered
 
-    return reponse_text
 
-def callAPI(text, section, section_number):
+API_KEYS = load_api_keys()
+_next_key = 0
+_rotate_lock = asyncio.Lock()
 
-    delay = random.randint(5, 25)  # Random delay between 1 and 3 seconds
-    time.sleep(delay)  # Sleep for the random delay
+app = FastAPI()
+DEFAULT_MODEL = "gemini-3.8-flash"
+RETIRED_MODELS = {
+    "gemini-1.5-flash",
+    "gemini-1.5-pro",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-pro",
+}
 
-    prompt = f'''context: {text} 
-    Extract text associated with section {section_number} {section} and associated subsections in the text above.
-    Add the next section number and name in the text. The text should be in the same format as the text above.'''
 
-    response = geminAPI(prompt)
-    # print(response)
-    return response
-    
+class GenerateRequest(BaseModel):
+    model: str
+    prompt: str
 
-def chapterFilePath(root_folder = "Science"):
+
+async def next_key_index() -> int:
+    """Advance the global round-robin counter ONCE per incoming request.
+
+    Returns the index of the key this request should START with.
+    Fallback retries within the same request use (start + i) % len(API_KEYS)
+    so the global counter is never touched again mid-request, and every new
+    call always receives the next key in sequence regardless of failures.
     """
-    Generates a list of file paths for chapter JSON files within specified subfolders.
-    """
-    folder_list = ["Class 10 Science", "Class 9 Science", "Class 8 Science", "Class 7 Science", "Class 6 Science"]  # Replace with your folder names
-    text_list = ["jesc", "iesc", "hesc", "gesc", "fecu"]
-
-    # folder_list = ["Class 8 Science"]
-    chapter_file_paths = []
-    text_file_paths = []
-    chapters_paths = []
-    for folder, text in zip(folder_list, text_list):
-        # folder_path = f"{root_folder}/{folder}"
-        folder_path = f"{root_folder}\\{folder}"
-        chapters_dict_path = f"{folder_path}\\chapters.json"
-
-        with open(chapters_dict_path, 'r', encoding='utf-8') as file:
-            chapter_dict = json.load(file)
-            # print(f"Chapter Dictionary: {chapter_dict}")
-
-        for i, chapter in enumerate(chapter_dict['chapters']):
-            chapter_name = chapter['title']
-            chapter_number = chapter['chapter_number']
-
-            chapter_file_name = f"{folder_path}\\Chapter{str(chapter_number).zfill(2)}.json"
-            text_file_name = f"{folder_path}\\{text}{'1' + str(i+1).zfill(2)}.txt"
-            print(f"Processing Chapter: {chapter_number} | {chapter_name} | {chapter_file_name} | {text_file_name}")
-            chapter_file_paths.append(chapter_file_name)
-            text_file_paths.append(text_file_name)
-            chapters_paths.append(folder_path)
-        
-        print("\n\n")
-
-    return (chapter_file_paths, text_file_paths, chapters_paths)
-
-def process_chapter(chapter_file_name, text_file_name, folder_path):
-    
-    root_folder = "Science"
-    chapter_file_paths, text_file_paths, chapters_paths = chapterFilePath(root_folder)
-
-    for chapter_file_path, text_file_path, chapters_paths in zip(chapter_file_paths, text_file_paths, chapters_paths):
-
-        chapters_dict_path = f'{chapters_paths}\\chapters.json'
-        with open(chapters_dict_path, 'r', encoding='utf-8') as file:
-            chapter_dict = json.load(file)
-
-        class_name = chapter_dict['class']
-
-        with open(text_file_path, 'r', encoding='utf-8') as file:
-            text = file.read()
-
-        print(f"Processing Chapter File: {chapter_file_path}\n")
-        with open(chapter_file_path, 'r', encoding='utf-8') as file:
-            chapter_dict = json.load(file)
-            
-            chapter_name = chapter_dict['chapter']
-            chapter_sections = chapter_dict['sections']
-            print(f"Chapter Name: {chapter_name}")
-            for section in chapter_sections:
-                # print(f"{json.dumps(section, indent=4)}")
-                section_name = section['section']
-                section_number = section['number']
-
-                print(f"Extracting: {section_name} - {section_number}")
-
-                section_text_file_path = f"{chapters_paths}\\{class_name}_{section_number}.txt"
-
-                if os.path.exists(section_text_file_path):
-                    print(f"File already exists: {section_text_file_path}")
-                    continue
-                else:
-                    print(f"File does not exist: {section_text_file_path}")
-
-                    try:
-                        # Call the API to extract the section text
-                        response = callAPI(text, section_name, section_number)
-                        # print(f"Response: {response}")
-                        with open(section_text_file_path, 'w', encoding='utf-8') as output_file:
-                            output_file.write(response)
-                        print(f"Response saved to: {section_text_file_path}")
-
-                    except Exception as e:
-                        print(f"Error occurred: {e}")
-                        continue          
-        print("\n\n")
-        
-if __name__ == "__main__":
-
-    with open('Chapters.json', 'r') as fh:
-        chapter_obj = json.load(fh)
-
-    for item in chapter_obj:
-        chapter_file = item['Chapter_File']
-        chapter_no = item['Chapter_No']
-        
-        with open(chapter_file, 'r', encoding='utf-8') as fh:
-            text = fh.read()
-
-        prompt = f'''
-        {text}
-        Make 10 mcq questions using above text in the following format.
-
-        What is the most important quality for exploring and understanding the world through science, according to the text?
-        A) Intelligence
-        B) Memory
-        C) Curiosity
-        D) Strength
-        ANSWER: C
-        '''
-        file_name = f'Chapter {chapter_no} Question 03.txt'
-        print(f'Working with: {file_name}')
-
-        if not os.path.exists(file_name):
-            response_text = geminAPI(prompt)
-            print(response_text)
-
-            with open(file_name, 'w', encoding='utf-8') as fh:
-                fh.write(response_text)
-
-        time.sleep(10)
+    global _next_key
+    if not API_KEYS:
+        raise HTTPException(
+            status_code=500,
+            detail="No GOOGLE_API_KEY_1, GOOGLE_API_KEY_2, ... entries found in .env",
+        )
+    async with _rotate_lock:
+        index = _next_key % len(API_KEYS)
+        _next_key += 1
+        return index
 
 
-            # chapter_file_name = f"{folder_path}/{chapter_name}.txt"
-            # with open(chapter_file_name, 'r', encoding='utf-8') as file:
-            #     text = file.read()
+def limit_error(status: int, body: str) -> bool:
+    """True when another key might succeed."""
+    if status in {400, 401, 403, 404, 408, 429, 500, 502, 503, 504}:
+        return True
+    text = body.lower()
+    markers = ("quota", "rate limit", "rate_limit", "resource_exhausted", "too many requests", "exceeded", "valid api key", "not found")
+    return status >= 400 and any(marker in text for marker in markers)
 
-# Please extract text corresponding to section 2.2 "WHAT DO ALL ACIDS AND ALL BASES HAVE IN COMMON?"
-#     # text_file_name = "CBSE Board.txt"  # Replace with your text file name
-    # chapter_file_name = "chapter.json"  # Replace with your chapter file name
+@app.post("/api/generate")
+async def generate(req: GenerateRequest):
+    model = req.model.strip()
+    if not model or model.lower() in RETIRED_MODELS:
+        model = DEFAULT_MODEL
+    last_error = "Gemini returned no response"
+    start = await next_key_index()
+    for i in range(len(API_KEYS)):
+        number, api_key = API_KEYS[(start + i) % len(API_KEYS)]
+        print(f"Using GOOGLE_API_KEY_{number} ({len(API_KEYS)} keys in rotation)")
+        client = genai.Client(api_key=api_key)
+        try:
+            response = await client.aio.models.generate_content(
+                model=model,
+                contents=req.prompt,
+            )
+        except APIError as exc:
+            last_error = str(exc)
+            status = getattr(exc, "code", 500) or 500
+            if limit_error(status, last_error):
+                print(f"GOOGLE_API_KEY_{number} failed, switching to the next key")
+                continue
+            raise HTTPException(status_code=status, detail=last_error) from exc
+        text = response.text or ""
+        if text:
+            return {"response": text, "done": True}
+        last_error = "Gemini returned an empty response"
+        print(f"GOOGLE_API_KEY_{number} returned no text, switching to the next key")
+        time.sleep(30)
+    raise HTTPException(status_code=429, detail=last_error)
 
-    # CBSE Board.txt\Science
+
+def _model_name(model: str | None) -> str:
+    name = (model or "").removeprefix("openai/").strip()
+    if not name or name.lower() in RETIRED_MODELS:
+        return DEFAULT_MODEL
+    return name
 
 
-    # section_text = geminAPI(text)  # Call the geminAPI function with the text
-    
-    # with open ('section_text.txt','w', encoding='utf-8') as fh:
-    #     fh.write(response.text)
+# Gemini's OpenAI-compatible endpoint rejects OpenAI-only fields such as prompt_cache_key.
+GEMINI_CHAT_FIELDS = {
+    "model",
+    "messages",
+    "temperature",
+    "top_p",
+    "n",
+    "stream",
+    "stop",
+    "max_tokens",
+    "max_completion_tokens",
+    "presence_penalty",
+    "frequency_penalty",
+    "tools",
+    "tool_choice",
+    "response_format",
+    "seed",
+    "reasoning_effort",
+    "logprobs",
+    "top_logprobs",
+}
 
-# import google.generativeai as genai
-# import os
 
-# # Get your API key from Google AI Studio
-# os.environ['GOOGLE_API_KEY'] = 'AIzaSyD_8cdxhL9UUUqFlS27U7j4tAhjBDmDZHU'  # Replace with your actual API key
-# genai.configure(api_key=os.environ['GOOGLE_API_KEY'])
+def gemini_chat_body(body: dict) -> dict:
+    cleaned = {key: value for key, value in body.items() if key in GEMINI_CHAT_FIELDS}
+    cleaned["model"] = _model_name(cleaned.get("model"))
+    return cleaned
 
-# # Select the Gemini model you want to use (using the new library's syntax)
-# model = genai.GenerativeModel('gemini-pro')  # For text-only input
-# # model = genai.GenerativeModel('gemini-pro-vision') # For text and image input
 
-# # Example 1: Simple text generation (using the new library's syntax)
-# prompt = "Write a short poem about a cat."
-# response = model.generate_content(prompt)
-# print("Response (text):")
-# print(response.text)
+@app.post("/models/{model_path}:generateContent")
+@app.post("/v1/models/{model_path}:generateContent")
+async def native_gemini_endpoint(model_path: str, request: Request) -> Response:
+    """Handle native Gemini API format by redirecting to OpenAI-compatible endpoint."""
+    # Extract model name from path (e.g., "gemini-3.8-flash" from "gemini-3.8-flash:generateContent")
+    model_name = model_path.replace("%3A", ":")  # Handle URL encoding
 
-# # Example 2: Starting a chat session (using the new library's syntax)
-# chat = model.start_chat(history=[
-    # {
-        # "role": "user",
-        # "parts": ["Hello, I have a question."],
-    # },
-    # {
-        # "role": "model",
-        # "parts": ["Hi! What can I help you with?"],
-    # },
-# ])
+    # Get the request body
+    body = await request.json()
 
-# question = "What is the capital of India?"
-# chat_response = chat.send_message(question)
-# print("\nChat Response:")
-# print(chat_response.text)
+    # Convert native Gemini format to OpenAI format
+    # Native Gemini has "contents" array, OpenAI has "messages" array
+    if "contents" in body:
+        messages = []
+        for content in body["contents"]:
+            role = content.get("role", "user")
+            parts = content.get("parts", [])
+            text_parts = [p.get("text", "") for p in parts if "text" in p]
+            messages.append({"role": role, "content": " ".join(text_parts)})
+        body["messages"] = messages
+        del body["contents"]
 
-# follow_up = "Tell me something interesting about it."
-# follow_up_response = chat.send_message(follow_up)
-# print("\nFollow-up Chat Response:")
-# print(follow_up_response.text)
+    # Convert tools from native Gemini format to OpenAI format
+    # Native: tools[0].function_declarations[]
+    # OpenAI: tools[].function
+    if "tools" in body:
+        converted_tools = []
+        for tool in body["tools"]:
+            if "function_declarations" in tool:
+                for func_decl in tool["function_declarations"]:
+                    converted_tools.append({
+                        "type": "function",
+                        "function": {
+                            "name": func_decl.get("name"),
+                            "description": func_decl.get("description"),
+                            "parameters": func_decl.get("parameters", {})
+                        }
+                    })
+            else:
+                # Already in OpenAI format or unknown format, keep as-is
+                converted_tools.append(tool)
+        body["tools"] = converted_tools
 
-# # Example 3: Using Gemini Pro Vision (Multimodal) - Assuming you have Pillow installed
-# try:
-    # from PIL import Image
-    # img = Image.open('path/to/your/image.jpg') # Replace with your image path
-    # vision_model = genai.GenerativeModel('gemini-pro-vision')
-    # vision_prompt = "What is in this image?"
-    # vision_response = vision_model.generate_content([vision_prompt, img])
-    # print("\nResponse (vision):")
-    # print(vision_response.text)
-# except ImportError:
-    # print("\nPillow library is not installed. Cannot run the image example.")
-# except FileNotFoundError:
-    # print("\nImage file not found at the specified path.")
+    # Set the model
+    body["model"] = _model_name(model_name)
+
+    # Create a new request-like object with the modified body
+    # We'll just call the chat_completions logic directly
+    # But first, we need to mock the request.json() to return our modified body
+
+    # Simpler approach: just forward to the existing chat_completions logic
+    class ModifiedRequest:
+        def __init__(self, body_dict):
+            self._body = body_dict
+
+        async def json(self):
+            return self._body
+
+    return await chat_completions(ModifiedRequest(body))
+
+
+@app.post("/v1/chat/completions")
+@app.post("/chat/completions")
+async def chat_completions(request: Request) -> Response:
+    """OpenAI-compatible chat route. OpenHands posts here through the local server."""
+    body = gemini_chat_body(await request.json())
+    if not API_KEYS:
+        raise HTTPException(
+            status_code=500,
+            detail="No GOOGLE_API_KEY_1, GOOGLE_API_KEY_2, ... entries found in .env",
+        )
+    last_response: httpx.Response | None = None
+    start = await next_key_index()
+    async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT) as http:
+        for i in range(len(API_KEYS)):
+            number, api_key = API_KEYS[(start + i) % len(API_KEYS)]
+            print(f"Using GOOGLE_API_KEY_{number} ({len(API_KEYS)} keys in rotation)")
+            try:
+                upstream = await http.post(
+                    GOOGLE_CHAT_URL,
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json=body,
+                )
+            except httpx.TimeoutException:
+                print(f"GOOGLE_API_KEY_{number} timed out, switching to the next key")
+                continue
+            except httpx.RequestError as exc:
+                print(f"GOOGLE_API_KEY_{number} request failed ({exc}), switching to the next key")
+                continue
+            last_response = upstream
+            if upstream.status_code < 400:
+                break
+            detail = " ".join(upstream.text.split())[:240]
+            print(f"GOOGLE_API_KEY_{number} failed ({upstream.status_code}): {detail}")
+            if not limit_error(upstream.status_code, upstream.text):
+                break
+            print(f"Switching to the next key")
+    if last_response is None:
+        return Response(
+            content=b'{"error":{"message":"Gemini timed out on every API key","code":504}}',
+            status_code=504,
+            media_type="application/json",
+        )
+    return Response(
+        content=last_response.content,
+        status_code=last_response.status_code,
+        media_type="application/json",
+    )

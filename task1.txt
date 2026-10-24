@@ -1,0 +1,4 @@
+Write hello world in python
+make a module
+run the module
+and check the output and confirm
