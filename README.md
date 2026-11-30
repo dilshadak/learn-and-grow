@@ -76,6 +76,7 @@ Follow these steps to set up the project environment inside the `aiAgent` direct
 ## A Simple MCP Server: Add two number
 
 ### Run the server
+
 ```bash
 python MCP_Server_Tool.py
 ```
@@ -99,7 +100,9 @@ Final response: {'id': 'chatcmpl-c5d5ce12-68a2-435c-9e42-4e7dd02c4cc7', 'choices
 ```
 
 ## MCP Server with tool, resource and prompt
+
 ### Run the MCP Server
+
 ```bash
 python MCP_Server.py
 ```
@@ -122,27 +125,38 @@ Commands  : /help | /clear | /exit
 ### Usage of the Agent with MCP Server
 
 #### Math Operations
+
 1. Add 12 with 34 and give me result showing steps
 2. Add 56 with 78 and then multiply the result with 2. Show me the steps along with result
 3. Give me a statistical report of the following numbers: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 4. Multiply 48 by 19, then take the square root of the result.
 
 #### Resource Usage
+
 1. Check @config://math-limits and divide 50 by 0.
 2. Summarize @info://server
 
 #### Prompts Usage
+
 1. /stats_report "14, 22, 9, 41, 28, 19"
 2. /calculate "multiply" 12 34
+
+
+
+### Weather API
+
+
 
 ## Weather API as MCP
 
 ### Run the MCP Server
+
 ```bash
 python weather_mcp.py
 ```
 
 ### Use the tool
+
 ```bash
 python using_mcp.py
 ```
@@ -150,54 +164,49 @@ python using_mcp.py
 ### You should see output like this:
 
 ```bash
-
 Tools     : get_current_weather, get_daily_forecast
 Resources : weather://wmo-codes, weather://api-info  (attach with @uri)
 Prompts   : compare_cities, travel_pack_advisor  (invoke with /name args)
 Commands  : /help | /clear | /exit
-
 ```
 
 ### Usage of the Agent with MCP Server
 
 #### Weather Operations
-What is the current weather, humidity, and wind speed in Pune?
 
-Give me a 5-day weather forecast for Bengaluru, including min/max temperatures and rain.
-
-Check today's weather in Delhi and compare it with the next 3 days' forecast.
-
-Get a 10-day forecast for Mumbai.
+1. What is the current weather, humidity, and wind speed in Pune?
+2. Give me a 5-day weather forecast for Bengaluru, including min/max temperatures and rain.
+3. Check today's weather in Delhi and compare it with the next 3 days' forecast.
+4. Get a 10-day forecast for Mumbai.
 
 ### Resource Usage
 
-Using @weather://api-info, tell me the data provider, license, and measurement units.
-
-Check @weather://wmo-codes and list all codes related to rain or drizzle.
-
-Attach @weather://api-info and get the current weather in London with proper source attribution.
+1. Using @weather://api-info, tell me the data provider, license, and measurement units.
+2. Check @weather://wmo-codes and list all codes related to rain or drizzle.
+3. Attach @weather://api-info and get the current weather in London with proper source attribution.
 
 ### Prompts Usage
 
-/compare_cities Pune Mumbai
-
-/travel_pack_advisor Manali 4
-
-/travel_pack_advisor Tokyo
+1. /compare_cities Pune Mumbai
+2. /travel_pack_advisor Manali 4
+3. /travel_pack_advisor Tokyo
 
 ## Deep Wiki Agent
 
 ### Run the Deep Wiki Agent
+
 ```bash
 python deep_wiki_agent.py
 ```
 
 ### Using the Agent
 
+You should see output like this:
+
+```bash
 Ask about any public GitHub repo (e.g., 'owner/repo'). Type 'exit' to quit.
+```
 
-You: How does jlowin/fastmcp implement Streamable HTTP transport?
-
-You: Check the wiki structure of modelcontextprotocol/python-sdk and summarize the page covering client sessions.
-
-You: Compare how langchain-ai/langgraph and microsoft/autogen handle stateful agent loops using DeepWiki.
+1. How does jlowin/fastmcp implement Streamable HTTP transport?
+2. Check the wiki structure of modelcontextprotocol/python-sdk and summarize the page covering client sessions.
+3. Compare how langchain-ai/langgraph and microsoft/autogen handle stateful agent loops using DeepWiki.
