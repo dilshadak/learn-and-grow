@@ -73,7 +73,7 @@ Follow these steps to set up the project environment inside the `aiAgent` direct
 
 ---
 
-## 1. A Question Answering Agent
+### 1. A Question Answering Agent
 
 ```bash
 python qa_agent.py
@@ -148,7 +148,64 @@ you should see this on your terminal
 
 Explore the report /reports/online-class-8-mathematics-course-launch-plan_execution_id.md
 
-### 4.Agentic System (State Machine)
+
+
+### 4.Reveiw Agent Communication
+
+```
+python.exe agent_trace_diagram.py --report reports\online-class-8-mathematics-course-launch-plan_20261205T043140Z_30a451be.md
+
+
+```
+
+You should see this in your terminal:
+
+
+    Appended communication trace to D:\LearnAndGrow\Session_8_Agents\reports\online-class-8-mathematics-course-launch-plan_20261205T043140Z_30a451be.md
+    
+    sequenceDiagram
+        autonumber
+        participant MRA as Market Research Analyst
+        participant MS as Marketing Strategist
+        participant BC as Business Consultant
+        participant LLM as nvidia/nemotron-3.5-bolt-e4b
+    
+    
+        MRA->>LLM: Call 1 · Market Research Analyst · Analyze the potential market for an online Class 8 Mathemat…
+        Note over MRA,LLM: prompt (911 chars): system- You are Market Research Analyst. You are an experienced education market research…
+        LLM-->>MRA: response (5286 chars)
+    
+        Note over MRA,MS: previous task output passed as context
+    
+        MS->>LLM: Call 2 · Marketing Strategist · Using the market research report- 1. Propose course positio…
+        Note over MS,LLM: prompt (6186 chars): system- You are Marketing Strategist. You are a marketing expert specializing in educatio…
+        LLM-->>MS: response (4325 chars)
+    
+        Note over MS,BC: previous task output passed as context
+    
+        BC->>LLM: Call 3 · Business Consultant · Review the market research and marketing strategy. Prepare…
+        Note over BC,LLM: prompt (10579 chars): system- You are Business Consultant. You are a senior education business consultant exper…
+        LLM-->>BC: response (5909 chars)
+    
+        Note over BC,MRA: previous task output passed as context
+    
+        MRA->>LLM: Call 4 · Market Research Analyst · Analyze the potential market for an online Class 8 Mathemat…
+        Note over MRA,LLM: prompt (911 chars): system- You are Market Research Analyst. You are an experienced education market research…
+        LLM-->>MRA: response (5318 chars)
+    
+        Note over MRA,MS: previous task output passed as context
+    
+        MS->>LLM: Call 5 · Marketing Strategist · Using the market research report- 1. Propose course positio…
+        Note over MS,LLM: prompt (6218 chars): system- You are Marketing Strategist. You are a marketing expert specializing in educatio…
+        LLM-->>MS: response (4280 chars)
+    
+        Note over MS,BC: previous task output passed as context
+    
+        BC->>LLM: Call 6 · Business Consultant · Review the market research and marketing strategy. Prepare…
+        Note over BC,LLM: prompt (10566 chars): system- You are Business Consultant. You are a senior education business consultant exper…
+        LLM-->>BC: response (5386 chars)
+
+### 5.Agentic System (State Machine)
 
 ```bash
 python multi_agent_LangGraph.py
