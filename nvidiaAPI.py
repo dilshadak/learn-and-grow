@@ -20,7 +20,7 @@ USAGE_FILE = Path(".api_key_usage.json")
 def get_api_keys():
     """Get all available API keys from environment with their names."""
     keys = []
-    for key_name in ["NVIDIA_API_KEY_1", "NVIDIA_API_KEY_2", "NVIDIA_API_KEY"]:
+    for key_name in ["NVIDIA_API_KEY_1", "NVIDIA_API_KEY_2", "NVIDIA_API_KEY_3"]:
         key = os.environ.get(key_name)
         if key and key not in [k[0] for k in keys]:
             keys.append((key, key_name))

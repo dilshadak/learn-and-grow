@@ -1,6 +1,6 @@
-# MCP Server & Usage Guide
+# Agentic AI
 
-This repository contains the setup instructions and execution commands for running the MCP project using Python 3.12 and `uv`.
+This repository contains the setup instructions and execution commands for running the Agentic AI project using Python 3.12 and `uv`.
 
 ---
 
@@ -42,8 +42,8 @@ Follow these steps to set up the project environment inside the `aiAgent` direct
 1. **Create project directory & navigate into it:**
    
    ```bash
-   mkdir mcp
-   cd mcp
+   mkdir agentic
+   cd agentic
    ```
 
 2. **Initialize `uv` project:**
@@ -73,140 +73,104 @@ Follow these steps to set up the project environment inside the `aiAgent` direct
 
 ---
 
-## A Simple MCP Server: Add two number
-
-### Run the server
+## 1. A Question Answering Agent
 
 ```bash
-python MCP_Server_Tool.py
+python qa_agent.py
 ```
 
-### Use the tool
+You should see this output on the terminal
 
 ```bash
-python using_mcp_tool.py
+Model: nvidia/nemotron-3.5-bolt-e4b
+Memory: ON
+Commands: /memory on|off, /clear, exit
+-------------------------------------------------------
+
+You:
 ```
 
-### Expected Output
+Type your question after You:
+
+### 2. Agent with Arithmetic Tool Calling
 
 ```bash
-Connecting to MCP Server via SSE at http://localhost:8005/sse...
-Available tools: ['add']
-Sending initial prompt to LLM with tools
-Response: {'id': 'chatcmpl-5e21eef8-863d-40de-9555-2ced30f23b9c', 'choices': [{'index': 0, 'message': {'content': None, 'refusal': None, 'tool_calls': [{'id': 'call-81578b25-1669-4267-b79d-1a50fdc5d010', 'type': 'function', 'function': {'name': 'add', 'arguments': '{"a":2,"b":2}'}}], 'role': 'assistant'}, 'finish_reason': 'tool_calls', 'logprobs': None}], 'created': 1795839506, 'model': 'nvidia/nemotron-3.5-bolt-e4b', 'object': 'chat.completion', 'usage': {'prompt_tokens': 100, 'completion_tokens': 15, 'total_tokens': 115, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens_details': {'reasoning_tokens': 0}}}
-Calling MCP tool: add | args: {'a': 2, 'b': 2}
-Tool result: 4
-Final response: {'id': 'chatcmpl-c5d5ce12-68a2-435c-9e42-4e7dd02c4cc7', 'choices': [{'index': 0, 'message': {'content': 'The answer is 4.', 'refusal': None, 'role': 'assistant'}, 'finish_reason': 'stop', 'logprobs': None}], 'created': 1795839507, 'model': 'nvidia/nemotron-3.5-bolt-e4b', 'object': 'chat.completion', 'usage': {'prompt_tokens': 126, 'completion_tokens': 7, 'total_tokens': 133, 'prompt_tokens_details': {'cached_tokens': 96}, 'completion_tokens_details': {'reasoning_tokens': 0}}}
+python agent_tool.py
 ```
 
-## MCP Server with tool, resource and prompt
-
-### Run the MCP Server
+You should see this on your terminal
 
 ```bash
-python MCP_Server.py
+Ask the agent:
 ```
 
-### Use the tool
+Ask qestion and see the response
 
 ```bash
-python using_mcp.py
+Query: Add two with 3 and then multiply with twenty. Show me the step
+
+2026-12-05 09:59:37,682 | INFO | nvidiaAPI | Selected API key: NVIDIA_API_KEY_3 (usage count: 0)
+[AGENT] Using API key: NVIDIA_API_KEY_3
+2026-12-05 09:59:38,990 | INFO | httpx2 | HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+[TOOL CALL] add({'a': 2, 'b': 3})
+[TOOL RESULT] 5.0
+[AGENT] tool round 1 complete, requesting final answer...
+2026-12-05 09:59:39,391 | INFO | httpx2 | HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+[TOOL CALL] multiply({'a': 5, 'b': 20})
+[TOOL RESULT] 100.0
+[AGENT] tool round 2 complete, requesting final answer...
+2026-12-05 09:59:40,019 | INFO | httpx2 | HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+
+=======================================================
+FINAL ANSWER
+=======================================================
+The first step is adding 2 and 3, which equals 5. The second step is multiplying 5 by 20, which equals 100.
 ```
 
-### You should see output like this:
+### 3. Agentic System (Team of Experts)
 
 ```bash
-Tools     : add, subtract, multiply, divide, power, modulo, square_root, analyze_stats, word_count, reverse_string
-Resources : info://server, config://math-limits  (attach with @uri)
-Prompts   : calculate, stats_report  (invoke with /name args)
-Commands  : /help | /clear | /exit
+python multi_agent_CrewAI.py
 ```
 
-### Usage of the Agent with MCP Server
-
-#### Math Operations
-
-1. Add 12 with 34 and give me result showing steps
-2. Add 56 with 78 and then multiply the result with 2. Show me the steps along with result
-3. Give me a statistical report of the following numbers: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
-4. Multiply 48 by 19, then take the square root of the result.
-
-#### Resource Usage
-
-1. Check @config://math-limits and divide 50 by 0.
-2. Summarize @info://server
-
-#### Prompts Usage
-
-1. /stats_report "14, 22, 9, 41, 28, 19"
-2. /calculate "multiply" 12 34
-
-
-
-### Weather API
-
-
-
-## Weather API as MCP
-
-### Run the MCP Server
+you should see this on your terminal
 
 ```bash
-python weather_mcp.py
+╭───────────────────────────────────────────── 🚀 Crew Execution Started ──────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Crew Execution Started                                                                                              │
+│  Name: crew                                                                                                          │
+│  ID: 99a1ce40-7109-4b29-a4c9-8a2fec585a56                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-### Use the tool
+Explore the report /reports/online-class-8-mathematics-course-launch-plan_execution_id.md
+
+### 4.Agentic System (State Machine)
 
 ```bash
-python using_mcp.py
+python multi_agent_LangGraph.py
 ```
 
-### You should see output like this:
+You should see output like this:Suggested research topics:
 
-```bash
-Tools     : get_current_weather, get_daily_forecast
-Resources : weather://wmo-codes, weather://api-info  (attach with @uri)
-Prompts   : compare_cities, travel_pack_advisor  (invoke with /name args)
-Commands  : /help | /clear | /exit
-```
+1. Evaluate the feasibility of using AI to predict student academic performance
+2. Assess whether AI-powered personalized tutoring improves student learning outcomes
+3. Evaluate AI early-warning systems for identifying students at risk of dropping out
+4. Investigate bias and fairness in AI-based student assessment and prediction
+5. Assess privacy-preserving methods for educational data analytics
+6. Study how generative AI affects critical thinking and independent learning
+7. Enter your own topic
+   Select 1-7: 2
 
-### Usage of the Agent with MCP Server
+[AGENT 1] Research Analyst working...
+2026-12-05 10:08:39,709 | INFO | nvidiaAPI | Selected API key: NVIDIA_API_KEY_3 (usage count: 0)
+2026-12-05 10:08:39,709 | INFO | nvidiaAPI | Selected API key: NVIDIA_API_KEY_3 (usage count: 0)
+2026-12-05 10:08:39,709 | INFO | nvidiaAPI | Sending request to NVIDIA API...
+2026-12-05 10:08:39,709 | INFO | nvidiaAPI | Payload: {
+  "model": "nvidia/nemotron-3.5-bolt-e4b",
+  "messages": [
 
-#### Weather Operations
-
-1. What is the current weather, humidity, and wind speed in Pune?
-2. Give me a 5-day weather forecast for Bengaluru, including min/max temperatures and rain.
-3. Check today's weather in Delhi and compare it with the next 3 days' forecast.
-4. Get a 10-day forecast for Mumbai.
-
-### Resource Usage
-
-1. Using @weather://api-info, tell me the data provider, license, and measurement units.
-2. Check @weather://wmo-codes and list all codes related to rain or drizzle.
-3. Attach @weather://api-info and get the current weather in London with proper source attribution.
-
-### Prompts Usage
-
-1. /compare_cities Pune Mumbai
-2. /travel_pack_advisor Manali 4
-3. /travel_pack_advisor Tokyo
-
-## Deep Wiki Agent
-
-### Run the Deep Wiki Agent
-
-```bash
-python deep_wiki_agent.py
-```
-
-### Using the Agent
-
-You should see output like this:
-
-```bash
-Ask about any public GitHub repo (e.g., 'owner/repo'). Type 'exit' to quit.
-```
-
-1. How does jlowin/fastmcp implement Streamable HTTP transport?
-2. Check the wiki structure of modelcontextprotocol/python-sdk and summarize the page covering client sessions.
-3. Compare how langchain-ai/langgraph and microsoft/autogen handle stateful agent loops using DeepWiki.
+# 
